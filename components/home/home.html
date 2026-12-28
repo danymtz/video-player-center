@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Home</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+        }
+
+        body {
+            background:
+                radial-gradient(
+                    circle at top,
+                    #252525 0%,
+                    #181818 38%,
+                    #111111 100%
+                );
+
+            color: #ffffff;
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            overflow-x: hidden;
+        }
+
+        /* ==============================
+           CONTENEDOR PRINCIPAL
+           ============================== */
+
+        #app {
+            width: 100%;
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 28px 32px 50px;
+            overflow: hidden;
+        }
+
+        /* ==============================
+           FILAS / CATEGORÍAS
+           ============================== */
+
+        .row {
+            width: 100%;
+            margin-bottom: 34px;
+            overflow: visible;
+        }
+
+        .row-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+
+            margin-bottom: 14px;
+        }
+
+        .row-header::before {
+            content: "";
+            width: 4px;
+            height: 22px;
+
+            border-radius: 10px;
+
+            background: #e50914;
+        }
+
+        .row h2 {
+            margin: 0;
+
+            font-size: 21px;
+            font-weight: 700;
+
+            letter-spacing: 0.2px;
+        }
+
+        /* ==============================
+           CONTENIDO HORIZONTAL
+           ============================== */
+
+        .row-content {
+            display: flex;
+            align-items: flex-start;
+
+            gap: 16px;
+
+            width: 100%;
+
+            overflow-x: auto;
+            overflow-y: hidden;
+
+            padding: 6px 6px 14px;
+
+            scrollbar-width: thin;
+            scrollbar-color: #555 transparent;
+
+            scroll-behavior: smooth;
+
+            /* Evita que el contenido genere
+               overflow vertical */
+            contain: layout paint;
+        }
+
+        .row-content::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .row-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .row-content::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 10px;
+        }
+
+        .row-content::-webkit-scrollbar-thumb:hover {
+            background: #777;
+        }
+
+        /* ==============================
+           TARJETAS
+           ============================== */
+
+        .card {
+            position: relative;
+
+            flex: 0 0 150px;
+
+            width: 150px;
+            height: 225px;
+
+            border-radius: 8px;
+
+            overflow: hidden;
+
+            background: #222;
+
+            cursor: pointer;
+
+            transition:
+                transform 0.22s ease,
+                box-shadow 0.22s ease,
+                filter 0.22s ease;
+
+            transform-origin: center center;
+
+            /* Evita que el hover cree problemas
+               de stacking */
+            z-index: 1;
+        }
+
+        .card img {
+            display: block;
+
+            width: 100%;
+            height: 100%;
+
+            object-fit: cover;
+
+            user-select: none;
+
+            transition:
+                transform 0.35s ease,
+                filter 0.35s ease;
+        }
+
+        /* ==============================
+           EFECTO HOVER
+           ============================== */
+
+        .card:hover {
+            transform: translateY(-5px) scale(1.04);
+
+            box-shadow:
+                0 12px 28px rgba(0, 0, 0, 0.55);
+
+            z-index: 5;
+        }
+
+        .card:hover img {
+            transform: scale(1.06);
+
+            filter: brightness(1.08);
+        }
+
+        /* ==============================
+           BORDE / BRILLO
+           ============================== */
+
+        .card::after {
+            content: "";
+
+            position: absolute;
+            inset: 0;
+
+            border-radius: 8px;
+
+            border: 1px solid rgba(255, 255, 255, 0.06);
+
+            pointer-events: none;
+
+            transition:
+                border-color 0.22s ease;
+        }
+
+        .card:hover::after {
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+
+        /* ==============================
+           MÓVILES
+           ============================== */
+
+        @media (max-width: 600px) {
+
+            #app {
+                padding: 20px 16px 35px;
+            }
+
+            .row {
+                margin-bottom: 28px;
+            }
+
+            .row-header {
+                margin-bottom: 11px;
+            }
+
+            .row h2 {
+                font-size: 18px;
+            }
+
+            .row-header::before {
+                width: 3px;
+                height: 19px;
+            }
+
+            .row-content {
+                gap: 12px;
+                padding: 5px 4px 12px;
+            }
+
+            .card {
+                flex-basis: 120px;
+
+                width: 120px;
+                height: 180px;
+
+                border-radius: 7px;
+            }
+
+            /*
+             * En pantallas táctiles no necesitamos
+             * el efecto de hover.
+             */
+            .card:hover {
+                transform: none;
+                box-shadow: none;
+            }
+
+            .card:hover img {
+                transform: none;
+                filter: none;
+            }
+        }
+
+        /* ==============================
+           TABLETS
+           ============================== */
+
+        @media (min-width: 601px) and (max-width: 1000px) {
+
+            #app {
+                padding: 24px 22px 40px;
+            }
+
+            .card {
+                flex-basis: 140px;
+
+                width: 140px;
+                height: 210px;
+            }
+        }
+
+        /* ==============================
+           PANTALLAS GRANDES
+           ============================== */
+
+        @media (min-width: 1400px) {
+
+            #app {
+                padding-left: 40px;
+                padding-right: 40px;
+            }
+
+            .card {
+                flex-basis: 165px;
+
+                width: 165px;
+                height: 248px;
+            }
+
+            .row-content {
+                gap: 18px;
+            }
+        }
+
+        /* ==============================
+           ACCESIBILIDAD
+           ============================== */
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .card,
+            .card img,
+            .card::after {
+                transition: none;
+            }
+
+            .row-content {
+                scroll-behavior: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="app"></div>
+
+    <script src="../../catalog.js"></script>
+    <script src="app.js"></script>
+
+</body>
+
+</html>

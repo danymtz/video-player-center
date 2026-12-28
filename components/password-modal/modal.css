@@ -1,0 +1,42 @@
+.modal {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+  opacity: 0;
+  transition: 0.3s;
+}
+
+.modal.active {
+  visibility: visible;
+  opacity: 1;
+}
+
+.modal-box {
+  background: #222;
+  padding: 30px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.pin-input {
+  font-size: 2rem;
+  letter-spacing: 10px;
+  text-align: center;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid white;
+  color: white;
+  outline: none;
+  width: 150px;
+}
+
+.error {
+  color: red;
+  margin-top: 10px;
+  display: none;
+}

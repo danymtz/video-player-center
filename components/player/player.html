@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reproductor</title>
+
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    html,
+    body {
+        width: 100%;
+        height: 100%;
+    }
+
+    body {
+        margin: 0;
+        background: black;
+        overflow: hidden;
+    }
+
+    /* ==============================
+       CONTENEDOR
+    ============================== */
+
+    .player-container {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        background: black;
+        overflow: hidden;
+    }
+
+    video {
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: black;
+        object-fit: contain;
+    }
+
+    /* ==============================
+       OVERLAY SUPERIOR
+    ============================== */
+
+    .top-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        padding: 40px 100px;
+        display: flex;
+        align-items: flex-start;
+        gap: 23px;
+        background: linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0.7),
+            transparent
+        );
+        z-index: 20;
+        transition:
+            opacity 0.3s ease,
+            visibility 0.3s ease;
+    }
+
+    /* ==============================
+       BOTONES SUPERIORES
+    ============================== */
+
+    .back,
+    .refresh,
+    .skip,
+    .tracks-button {
+        width: 50px;
+        height: 50px;
+        flex: 0 0 50px;
+        border: none;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.15);
+        color: white;
+        cursor: pointer;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        transition: all 0.2s ease;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        line-height: 1;
+        padding: 0;
+    }
+
+    .back,
+    .refresh {
+        font-size: 28px;
+    }
+
+    .skip {
+        font-size: 20px;
+    }
+
+    .tracks-button {
+        font-size: 18px;
+        font-weight: bold;
+        margin-left: auto;
+    }
+
+    .back:hover,
+    .refresh:hover,
+    .skip:hover,
+    .tracks-button:hover {
+        background: white;
+        color: black;
+        transform: scale(1.05);
+    }
+
+    .refresh:hover {
+        transform: rotate(-90deg) scale(1.05);
+    }
+
+    /* ==============================
+       OVERLAY LOGO / INFORMACIÓN
+    ============================== */
+
+    .logo-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 15;
+
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+
+        padding: 100px;
+
+        background: rgba(0, 0, 0, 0.4);
+
+        transition: opacity 0.3s ease;
+
+        pointer-events: none;
+    }
+
+    .logo-overlay img {
+        max-width: 50%;
+        max-height: 35vh;
+        object-fit: contain;
+        filter: drop-shadow(
+            0 4px 10px rgba(0, 0, 0, 0.8)
+        );
+    }
+
+    .overlay-content {
+        display: flex;
+        align-items: center;
+        /* flex-direction: column; */
+        gap: 2dvh;
+        /* max-width: 60%; */
+    }
+
+    .meta {
+        color: white;
+        font-family: Arial, Helvetica, sans-serif;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    }
+
+    #episodeInfo {
+        display: block;
+        font-size: 14px;
+        opacity: 0.8;
+    }
+
+    #episodeTitle {
+        margin: 5px 0 0;
+        font-size: 24px;
+        line-height: 1.3;
+    }
+
+    /* ==============================
+       ESTADO OCULTO
+    ============================== */
+
+    .hidden {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    /* ==============================
+       CONTROLES
+    ============================== */
+
+    .controls {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+
+        padding: 70px 100px;
+
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        background: linear-gradient(
+            to top,
+            rgba(0, 0, 0, 0.7),
+            transparent
+        );
+
+        z-index: 30;
+
+        transition: opacity 0.3s ease;
+    }
+
+    #currentTime,
+    #remainingTime {
+        color: white;
+        font-size: 18px;
+        min-width: 50px;
+        text-align: center;
+        font-family: Arial, Helvetica, sans-serif;
+        padding: 18px;
+    }
+
+    /* ==============================
+       BOTONES CONTROLES
+    ============================== */
+
+    .controls button {
+        width: 53px;
+        height: 53px;
+        flex: 0 0 53px;
+
+        border-radius: 50%;
+        border: none;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        background: white;
+        color: black;
+
+        font-size: 25px;
+        cursor: pointer;
+
+        line-height: 1;
+        padding: 0;
+    }
+
+    /* ==============================
+       BARRA DE PROGRESO
+    ============================== */
+
+    #progressBar {
+        -webkit-appearance: none;
+        appearance: none;
+
+        flex: 1;
+        width: 100%;
+
+        height: 3px;
+
+        background: #444;
+        border-radius: 5px;
+
+        outline: none;
+        cursor: pointer;
+    }
+
+    #progressBar::-webkit-slider-runnable-track {
+        height: 3px;
+
+        background: linear-gradient(
+            to right,
+            red var(--progress),
+            #444 var(--progress)
+        );
+    }
+
+    #progressBar::-webkit-slider-thumb {
+        -webkit-appearance: none;
+
+        height: 12px;
+        width: 12px;
+
+        background: red;
+        border-radius: 50%;
+
+        cursor: pointer;
+        margin-top: -3.5px;
+    }
+
+    /* ==============================
+       SALTAR INTRO
+    ============================== */
+
+    .skip-intro {
+        position: absolute;
+
+        right: 100px;
+        bottom: 145px;
+
+        padding: 14px 22px;
+
+        border: none;
+        border-radius: 8px;
+
+        background: rgba(255, 255, 255, 0.15);
+        color: white;
+
+        font-size: 16px;
+
+        cursor: pointer;
+
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+
+        transition: all 0.2s ease;
+
+        z-index: 50;
+    }
+
+    .skip-intro:hover {
+        background: white;
+        color: black;
+    }
+
+    /* ==============================
+       PANEL AUDIO / SUBTÍTULOS
+    ============================== */
+
+    .tracks-panel {
+        position: absolute;
+
+        top: 105px;
+        right: 100px;
+
+        width: 330px;
+        max-width: calc(100vw - 30px);
+
+        max-height: calc(100vh - 140px);
+
+        overflow-y: auto;
+
+        padding: 0;
+
+        background: rgba(20, 20, 20, 0.96);
+
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 10px;
+
+        box-shadow:
+            0 15px 40px rgba(0, 0, 0, 0.55);
+
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+
+        z-index: 100;
+
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+
+        transform: translateY(-8px);
+
+        transition:
+            opacity 0.2s ease,
+            visibility 0.2s ease,
+            transform 0.2s ease;
+    }
+
+    .tracks-panel.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0);
+    }
+
+    .tracks-panel-header {
+        position: sticky;
+        top: 0;
+
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        padding: 16px 18px;
+
+        background: rgba(25, 25, 25, 0.98);
+
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+        color: white;
+
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 16px;
+        font-weight: bold;
+
+        z-index: 2;
+    }
+
+    .tracks-close {
+        width: 30px;
+        height: 30px;
+
+        border: none;
+        border-radius: 50%;
+
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+
+        font-size: 22px;
+        line-height: 1;
+
+        cursor: pointer;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .tracks-close:hover {
+        background: white;
+        color: black;
+    }
+
+    .tracks-content {
+        padding: 15px;
+    }
+
+    .track-section {
+        margin-bottom: 20px;
+    }
+
+    .track-section:last-child {
+        margin-bottom: 0;
+    }
+
+    .track-section-title {
+        margin: 0 0 9px;
+
+        color: #aaa;
+
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 12px;
+        font-weight: bold;
+
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .track-option {
+        width: 100%;
+
+        display: flex;
+        align-items: center;
+
+        gap: 10px;
+
+        padding: 11px 12px;
+
+        margin-bottom: 5px;
+
+        border: none;
+        border-radius: 6px;
+
+        background: transparent;
+        color: white;
+
+        text-align: left;
+
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 14px;
+
+        cursor: pointer;
+
+        transition:
+            background 0.15s ease,
+            color 0.15s ease;
+    }
+
+    .track-option:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .track-option.active {
+        background: rgba(229, 9, 20, 0.85);
+        color: white;
+    }
+
+    .track-option-icon {
+        width: 22px;
+        flex: 0 0 22px;
+
+        text-align: center;
+
+        font-size: 14px;
+    }
+
+    .tracks-empty {
+        padding: 10px 5px;
+
+        color: #888;
+
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .tracks-note {
+        margin-top: 10px;
+        padding: 10px;
+
+        border-radius: 6px;
+
+        background: rgba(255, 255, 255, 0.05);
+
+        color: #777;
+
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 11px;
+        line-height: 1.45;
+    }
+
+    /* ==============================
+       ESTADO PAUSADO
+    ============================== */
+
+    .player-container.paused .logo-overlay {
+        display: flex;
+        justify-content: center;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    .player-container.paused .top-overlay {
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    .player-container.paused .controls {
+        opacity: 1 !important;
+    }
+
+    /* ==============================
+       FULLSCREEN
+    ============================== */
+
+    .player-container:fullscreen {
+        width: 100vw;
+        height: 100vh;
+    }
+
+    .player-container:-webkit-full-screen {
+        width: 100vw;
+        height: 100vh;
+    }
+
+    video::-webkit-media-controls-fullscreen-button {
+        display: none;
+    }
+
+    /* ==============================
+       TABLET
+    ============================== */
+
+    @media (max-width: 1000px) {
+
+        .top-overlay {
+            padding: 25px;
+        }
+
+        .controls {
+            padding: 70px 25px;
+        }
+
+        .logo-overlay {
+            padding: 50px;
+        }
+
+        .skip-intro {
+            right: 25px;
+        }
+
+        .tracks-panel {
+            top: 85px;
+            right: 25px;
+        }
+    }
+
+    /* ==============================
+       MÓVIL
+    ============================== */
+
+    @media (max-width: 600px) {
+
+        .top-overlay {
+            padding: 18px 15px;
+            gap: 8px;
+        }
+
+        .back,
+        .refresh,
+        .skip,
+        .tracks-button {
+            width: 42px;
+            height: 42px;
+            flex-basis: 42px;
+        }
+
+        .back,
+        .refresh {
+            font-size: 22px;
+        }
+
+        .skip {
+            font-size: 17px;
+        }
+
+        .tracks-button {
+            font-size: 15px;
+        }
+
+        .logo-overlay {
+            padding: 30px 20px;
+
+            align-items: center;
+        }
+
+        .logo-overlay img {
+            max-width: 55%;
+            max-height: 25vh;
+        }
+
+        .overlay-content {
+            max-width: 75%;
+        }
+
+        #episodeInfo {
+            font-size: 12px;
+        }
+
+        #episodeTitle {
+            font-size: 18px;
+        }
+
+        /* .controls {
+            padding: 45px 15px 25px;
+            gap: 6px;
+        } */
+
+        .controls button {
+            width: 45px;
+            height: 45px;
+            flex-basis: 45px;
+            font-size: 20px;
+        }
+
+        #currentTime,
+        #remainingTime {
+            min-width: 40px;
+            padding: 5px;
+            font-size: 12px;
+        }
+
+        .skip-intro {
+            right: 15px;
+
+            padding: 11px 15px;
+
+            font-size: 13px;
+        }
+
+        .tracks-panel {
+            top: 70px;
+            right: 15px;
+            width: 300px;
+            max-width: calc(100vw - 30px);
+            max-height: calc(100vh - 90px);
+        }
+    }
+
+    /* ==============================
+       PANTALLAS MUY PEQUEÑAS
+    ============================== */
+
+    @media (max-width: 380px) {
+
+        .top-overlay {
+            padding: 12px 10px;
+            gap: 5px;
+        }
+
+        .back,
+        .refresh,
+        .skip,
+        .tracks-button {
+            width: 38px;
+            height: 38px;
+            flex-basis: 38px;
+        }
+
+        .controls {
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        .controls button {
+            width: 40px;
+            height: 40px;
+            flex-basis: 40px;
+        }
+
+        #currentTime,
+        #remainingTime {
+            display: none;
+        }
+
+        .tracks-panel {
+            top: 60px;
+            right: 10px;
+            width: calc(100vw - 20px);
+        }
+    }
+
+    /* ==============================
+       REDUCIR ANIMACIONES
+    ============================== */
+
+    @media (prefers-reduced-motion: reduce) {
+
+        *,
+        *::before,
+        *::after {
+            scroll-behavior: auto !important;
+            transition-duration: 0.01ms !important;
+            animation-duration: 1ms !important;
+            animation-iteration-count: 1 !important;
+        }
+    }
+</style>
+
+
+</head>
+
+<body>
+
+
+<script src="../../catalog.js"></script>
+
+<div class="player-container" id="playerContainer">
+
+    <!-- ==============================
+         OVERLAY SUPERIOR
+    ============================== -->
+
+    <div class="top-overlay" id="topOverlay">
+
+        <button
+            class="back"
+            id="backBtn"
+            type="button"
+            aria-label="Volver">
+            ←
+        </button>
+
+        <button
+            class="refresh"
+            id="refreshBtn"
+            type="button"
+            aria-label="Reiniciar">
+            ↺
+        </button>
+
+        <button
+            class="skip"
+            id="skipBtn"
+            type="button"
+            aria-label="Siguiente episodio">
+            ⏭
+        </button>
+
+        <!-- BOTÓN AUDIO / SUBTÍTULOS -->
+
+        <button
+            class="tracks-button"
+            id="tracksBtn"
+            type="button"
+            aria-label="Audio y subtítulos"
+            aria-expanded="false"
+            title="Audio y subtítulos">
+            A/CC
+        </button>
+
+    </div>
+
+    <!-- ==============================
+         VIDEO
+    ============================== -->
+
+    <video id="player"></video>
+
+    <!-- ==============================
+         PANEL AUDIO / SUBTÍTULOS
+    ============================== -->
+
+    <div
+        id="tracksPanel"
+        class="tracks-panel"
+        aria-hidden="true">
+
+        <div class="tracks-panel-header">
+
+            <span>Audio y subtítulos</span>
+
+            <button
+                id="closeTracksBtn"
+                class="tracks-close"
+                type="button"
+                aria-label="Cerrar">
+                ×
+            </button>
+
+        </div>
+
+        <div
+            id="tracksContent"
+            class="tracks-content">
+
+            <div class="tracks-empty">
+                Detectando pistas...
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ==============================
+         SALTAR INTRO
+    ============================== -->
+
+    <button
+        id="skipIntroBtn"
+        class="skip-intro hidden"
+        type="button">
+        Saltar intro
+    </button>
+
+    <!-- ==============================
+         OVERLAY LOGO
+    ============================== -->
+
+    <div
+        id="logoOverlay"
+        class="logo-overlay hidden">
+
+        <div class="overlay-content">
+
+            <img
+                id="logoImg"
+                alt="" />
+
+            <div class="meta">
+
+                <span id="episodeInfo"></span>
+
+                <h2 id="episodeTitle"></h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ==============================
+         CONTROLES
+    ============================== -->
+
+    <div
+        class="controls"
+        id="controls">
+
+        <button
+            id="playPause"
+            type="button"
+            aria-label="Reproducir">
+            ▶
+        </button>
+
+        <span id="currentTime">
+            00:00
+        </span>
+
+        <input
+            type="range"
+            id="progressBar"
+            value="0"
+            min="0"
+            max="100" />
+
+        <span id="remainingTime">
+            -00:00
+        </span>
+
+        <button
+            id="fullscreenBtn"
+            type="button"
+            aria-label="Pantalla completa">
+            ⛶
+        </button>
+
+    </div>
+
+</div>
+
+<script src="player.js"></script>
+
+
+</body>
+
+</html>

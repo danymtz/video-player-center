@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perfiles</title>
+  <link rel="stylesheet" href="components/password-modal/modal.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #141414;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    .container {
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 40px;
+      font-size: 2rem;
+    }
+
+    .profiles {
+      display: flex;
+      gap: 40px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .profile {
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      text-align: center;
+    }
+
+    .profile:hover {
+      transform: scale(1.1);
+    }
+
+    .profile img {
+      width: 120px;
+      height: 120px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 3px solid transparent;
+    }
+
+    .profile:hover img {
+      border-color: white;
+    }
+
+    .profile-name {
+      margin-top: 10px;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>¿Quién está viendo?</h1>
+    <div class="profiles" id="profiles"></div>
+  </div>
+
+  <script src="components/password-modal/modal.js"></script>
+  <script src="users.js"></script>
+  <script src="catalog.js"></script>
+  <script>
+    const users = USERS;
+    const container = document.getElementById("profiles");
+
+    document.body.insertAdjacentHTML("beforeend", Modal.render());
+    const modal = Modal.init(login);
+
+    users.forEach(user => {
+      const div = document.createElement("div");
+      div.classList.add("profile");
+
+      div.innerHTML = `
+        <img src="${user.profileImage}" alt="${user.name}" />
+        <div class="profile-name">${user.name}</div>
+      `;
+
+        div.addEventListener("click", () => {
+            if (user.pin) {
+                modal.open(user);
+            } else {
+                login(user);
+            }
+        });
+
+      container.appendChild(div);
+    });
+
+    function login(user) {
+        localStorage.setItem("currentUser", JSON.stringify(user));
+        window.location.href = "components/home/home.html";
+    }
+  </script>
+</body>
+</html>
