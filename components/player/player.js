@@ -68,6 +68,30 @@ if (!progress[userId]) {
 progress[userId] = {};
 }
 
+const startedVideos =
+JSON.parse(localStorage.getItem("startedVideos")) || {};
+
+if (!startedVideos[userId]) {
+startedVideos[userId] = {};
+}
+
+let startRecorded = false;
+
+video.addEventListener("playing", () => {
+    if (startRecorded) {
+        return;
+    }
+
+    startRecorded = true;
+    delete startedVideos[userId][contentId];
+    startedVideos[userId][contentId] = Date.now();
+
+    localStorage.setItem(
+        "startedVideos",
+        JSON.stringify(startedVideos)
+    );
+});
+
 // ==============================
 // CARGAR PROGRESO + AUTOPLAY
 // ==============================

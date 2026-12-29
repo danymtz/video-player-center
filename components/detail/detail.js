@@ -13,6 +13,8 @@ const userId = currentUser?.id;
 
 const progress = JSON.parse(localStorage.getItem("progress")) || {};
 const userProgress = userId ? (progress[userId] || {}) : {};
+const startedVideos = JSON.parse(localStorage.getItem("startedVideos")) || {};
+const userStartedVideos = userId ? (startedVideos[userId] || {}) : {};
 
 
 /* =========================================================
@@ -72,41 +74,7 @@ function findEpisodeById(episodeId) {
 }
 
 
-/*
- * Obtiene el episodio con mayor progreso
- * dentro de una temporada.
- */
-function getMostAdvancedEpisode(season) {
-    if (!season?.episodes?.length) {
-        return null;
-    }
-
-    let mostAdvanced = null;
-    let highestProgress = 0;
-
-    for (const ep of season.episodes) {
-        const episodeProgress = getEpisodeProgress(ep);
-
-        if (episodeProgress > highestProgress) {
-            highestProgress = episodeProgress;
-            mostAdvanced = ep;
-        }
-    }
-
-    return mostAdvanced;
-}
-
-
-/*
- * Obtiene el capítulo que debe reproducir
- * el botón principal.
- *
- * Prioridad:
- * 1. Temporada más actual con progreso.
- * 2. Capítulo más avanzado dentro de esa temporada.
- * 3. Si no existe progreso, primer capítulo
- *    de la primera temporada.
- */
+/* Selecciona el último episodio iniciado según el orden de avances guardados. */
 function getResumeEpisode() {
     if (item.type !== "series") {
         return null;
@@ -116,27 +84,35 @@ function getResumeEpisode() {
         return null;
     }
 
-    const seasonsWithProgress = [];
+    const episodesById = new Map(
+        item.seasons.flatMap(season =>
+            (season.episodes || []).map(episode => [episode.id, episode])
+        )
+    );
 
-    for (const season of item.seasons) {
-        const episode = getMostAdvancedEpisode(season);
+    let lastStartedId = Object.keys(userStartedVideos)
+        .reverse()
+        .find(episodeId => episodesById.has(episodeId));
 
-        if (episode) {
-            seasonsWithProgress.push({
-                season,
-                episode
+    // Compatibilidad con avances guardados antes de registrar el inicio real.
+    if (!lastStartedId) {
+        lastStartedId = Object.keys(userProgress)
+            .reverse()
+            .find(episodeId => {
+                const episode = episodesById.get(episodeId);
+                if (!episode) {
+                    return false;
+                }
+
+                const recommendedStart =
+                    Number(episode.timestamps?.recommendedStart) || 0;
+
+                return getEpisodeProgress(episode) > recommendedStart;
             });
-        }
     }
 
-    if (seasonsWithProgress.length) {
-
-        seasonsWithProgress.sort((a, b) => {
-            return Number(b.season.seasonNumber) -
-                   Number(a.season.seasonNumber);
-        });
-
-        return seasonsWithProgress[0].episode;
+    if (lastStartedId) {
+        return episodesById.get(lastStartedId);
     }
 
     /*
@@ -524,23 +500,11 @@ function playVideo(
             progress[userId] = {};
         }
 
-        const hasExistingProgress =
-            Object.prototype.hasOwnProperty.call(
-                progress[userId],
-                videoId
-            );
-
-        if (!hasExistingProgress) {
-
+        if (!Object.prototype.hasOwnProperty.call(progress[userId], videoId)) {
             progress[userId][videoId] =
-                Number(
-                    timestamps?.recommendedStart
-                ) || 0;
+                Number(timestamps?.recommendedStart) || 0;
 
-            localStorage.setItem(
-                "progress",
-                JSON.stringify(progress)
-            );
+            localStorage.setItem("progress", JSON.stringify(progress));
         }
     }
 
